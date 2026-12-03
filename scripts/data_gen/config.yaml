@@ -1,0 +1,56 @@
+# Configuration for MultiTurnRoute 5-model data generation and judging
+# Matches Section 4.1, Appendix B, and Table 4 (Appendix C) of the paper.
+
+# Candidate model pool (order matters: ties go to the first model listed)
+# Update `model_id` and `base_url` to match your local vLLM server(s).
+models:
+  Qwen3-0.6B:
+    model_id: "Qwen/Qwen3-0.6B"
+    base_url: "http://localhost:8000/v1"
+    prices: {input: 0.11, cached: 0.022, output: 0.42}
+
+  Qwen3-8B:
+    model_id: "Qwen/Qwen3-8B"
+    base_url: "http://localhost:8000/v1"
+    prices: {input: 0.18, cached: 0.036, output: 0.70}
+
+  Qwen3-14B:
+    model_id: "Qwen/Qwen3-14B"
+    base_url: "http://localhost:8000/v1"
+    prices: {input: 0.35, cached: 0.070, output: 1.40}
+
+  Qwen3-32B:
+    model_id: "Qwen/Qwen3-32B"
+    base_url: "http://localhost:8000/v1"
+    prices: {input: 0.16, cached: 0.032, output: 0.64}
+
+  Qwen3-Next-80B-A3B-Instruct:
+    model_id: "Qwen/Qwen3-Next-80B-A3B-Instruct"
+    base_url: "http://localhost:8000/v1"
+    prices: {input: 0.15, cached: 0.030, output: 1.20}
+
+# Judge model settings (replace model_id with your exact Qwen judge ID)
+judge:
+  model_id: "Qwen/Qwen3-8B"
+  base_url: "http://localhost:8000/v1"
+  api_key_env: "VLLM_API_KEY"
+  temperature: 0.0
+  max_tokens: 512
+  timeout: 180
+  disable_thinking: true        # sends chat_template_kwargs.enable_thinking=false
+  max_history_chars: 1000       # Appendix B: truncate each prior message to 1,000 chars
+
+# Candidate response generation settings
+generation:
+  api_key_env: "VLLM_API_KEY"
+  temperature: 0.0
+  max_tokens: 1024
+  timeout: 180
+  disable_thinking: true        # set false if you want candidate Qwen3 models to think
+
+# Frozen text encoder for precomputed embeddings (only needed before training)
+# Paper Section 4 uses sentence-transformers/all-MiniLM-L6-v2 (384-d)
+encoder:
+  model_id: "sentence-transformers/all-MiniLM-L6-v2"
+  history_chars: 2000
+  batch_size: 64
