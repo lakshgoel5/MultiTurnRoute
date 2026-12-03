@@ -125,16 +125,18 @@ def main() -> None:
     p.add_argument("--n-convs", type=int, default=PAPER_N_CONVS, help="conversations per source (paper default: 20000)")
     p.add_argument("--seed", type=int, default=42)
     p.add_argument("--out", default="data_gen/all_turns.jsonl")
+    p.add_argument("--append", action="store_true", help="append to existing --out instead of overwriting")
     args = p.parse_args()
 
     out_path = Path(args.out)
     out_path.parent.mkdir(parents=True, exist_ok=True)
 
     total_turns = 0
-    with open(out_path, "w") as f:
+    mode = "a" if args.append else "w"
+    with open(out_path, mode) as f:
         for src in args.sources:
             total_turns += fetch_source(src, args.n_convs, args.seed, f)
-    print(f"-> wrote {total_turns:,} total turns to {out_path}")
+    print(f"-> {'appended' if args.append else 'wrote'} {total_turns:,} turns to {out_path}")
 
 
 if __name__ == "__main__":
