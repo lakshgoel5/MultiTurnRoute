@@ -132,7 +132,8 @@ def main() -> None:
     args = p.parse_args()
 
     cfg = yaml.safe_load(Path(args.config).read_text())
-    turns = [json.loads(line) for line in open(args.turns) if line.strip()]
+    with open(args.turns) as f:
+        turns = [json.loads(line) for line in f if line.strip()]
     gen_cfg = cfg.get("generation", {})
     out_dir = Path(args.out_dir)
 

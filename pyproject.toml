@@ -11,6 +11,10 @@ dependencies = ["numpy", "torch", "pyyaml"]
 serve = ["fastapi", "uvicorn"]           # multiturnserve serve: the HTTP gateway
 encoder = ["transformers>=4.46"]         # live embeddings for the built-in routers (granite-4.2-3b)
 test = ["pytest", "fastapi", "httpx"]
+data-gen = [
+    "datasets>=5.2.0",
+    "transformers>=5.20.2",
+]
 
 [project.scripts]
 multiturnserve = "multiturnserve.cli:main"
