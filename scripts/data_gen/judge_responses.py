@@ -15,13 +15,13 @@ import yaml
 # Strip Qwen3 reasoning blocks before parsing JSON/score
 THINK_RE = re.compile(r"<think>.*?</think>\s*", re.DOTALL)
 
-# Independent 1-10 rubric returning structured JSON with reasoning (Paper Appendix B)
+# Independent 1-10 rubric returning structured JSON with score first (Paper Appendix B)
 JUDGE_SYSTEM_PROMPT = (
     "You are an expert evaluator rating a single assistant reply in a multi-turn conversation. "
     "Evaluate helpfulness, correctness, completeness, clarity, and consistency with the prior conversation. "
     "Assign an integer score from 1 (completely wrong, unhelpful, or off-topic) to 10 (excellent, accurate, and thorough). "
     "Respond ONLY with a valid JSON object of the form: "
-    '{"reasoning": "<brief 1-3 sentence justification>", "score": <integer 1-10>}.'
+    '{"score": <integer 1-10>, "reasoning": "<brief 1-3 sentence justification>"}.'
 )
 
 
@@ -90,21 +90,24 @@ def parse_judge_output(raw_text: str) -> tuple[int | None, str, bool]:
         except Exception:
             pass
 
-    # 3. Last resort: regex for "score": N or standalone 1-10
-    m = re.search(r'"score"\s*:\s*(10|[1-9])\b', cleaned) or re.search(r"\b(10|[1-9])\b", cleaned)
+    # 3. Fallback: explicit "score": N (safe even if reasoning was cut off; never grabs random digits)
+    m = re.search(r'"score"\s*:\s*(10|[1-9])\b', cleaned)
     if m:
         return int(m.group(1)), cleaned[:300], True
     return None, cleaned[:300], True
 
 
 def load_done_ids(path: Path) -> set:
+    # Only skip turns that already have a valid score so nulls are retried automatically
     if not path.exists():
         return set()
     done = set()
     with open(path) as f:
         for line in f:
             if line.strip():
-                done.add(json.loads(line)["turn_id"])
+                rec = json.loads(line)
+                if rec.get("judge_score") is not None:
+                    done.add(rec["turn_id"])
     return done
 
 
