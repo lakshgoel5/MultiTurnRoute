@@ -30,20 +30,20 @@ models:
 
 # Judge model settings
 judge:
-  model_id: "Qwen/Qwen3.8-27B"
+  model_id: "Qwen/Qwen4-35B-A3B"
   base_url: "http://localhost:9006/v1"
   api_key_env: "VLLM_API_KEY"
   temperature: 0.0
-  max_tokens: 512
+  max_tokens: 4096              # plenty of budget for thinking + JSON output
   timeout: 180
-  disable_thinking: true        # sends chat_template_kwargs.enable_thinking=false
+  disable_thinking: false       # keep thinking enabled for stronger judging
   max_history_chars: 1000       # Appendix B: truncate each prior message to 1,000 chars
 
 # Candidate response generation settings
 generation:
   api_key_env: "VLLM_API_KEY"
   temperature: 0.0
-  max_tokens: 1024
+  max_tokens: 2048
   timeout: 180
   disable_thinking: true        # set false if you want candidate Qwen3 models to think
 
