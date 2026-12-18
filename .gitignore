@@ -16,3 +16,4 @@ logs/
 !tests/fixtures/**/*.jsonl
 
 *confs
+data_gen/
