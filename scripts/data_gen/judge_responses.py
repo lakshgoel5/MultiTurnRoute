@@ -17,11 +17,26 @@ THINK_RE = re.compile(r"<think>.*?</think>\s*", re.DOTALL)
 
 # Independent 1-10 rubric returning structured JSON with score first (Paper Appendix B)
 JUDGE_SYSTEM_PROMPT = (
-    "You are an expert evaluator rating a single assistant reply in a multi-turn conversation. "
-    "Evaluate helpfulness, correctness, completeness, clarity, and consistency with the prior conversation. "
-    "Assign an integer score from 1 (completely wrong, unhelpful, or off-topic) to 10 (excellent, accurate, and thorough). "
-    "Respond ONLY with a valid JSON object of the form: "
-    '{"score": <integer 1-10>, "reasoning": "<brief 1-3 sentence justification>"}.'
+    "You are a strict, calibrated evaluator rating a single assistant reply in a multi-turn conversation "
+    "(covering open-ended chat, coding, technical QA, writing, and roleplay).\n\n"
+    "Judge the reply against the full conversation history and current user query on:\n"
+    "1. Accuracy & truthfulness: check for factual errors, wrong math/code, or fabricated citations, APIs, or links.\n"
+    "2. Multi-turn consistency & instruction following: verify it respects prior turns, tone/roleplay continuity, "
+    "and explicit constraints (e.g., format, length, 'no preamble', or rules set in earlier turns). If the user switches to a new standalone topic or simple greeting, judge only against the current query — do NOT penalize it for not referencing unrelated earlier turns.\n"
+    "3. Completeness & depth: check whether all parts of the query are substantively answered, not just skimmed.\n"
+    "4. Execution quality: penalize mid-sentence truncation, repetition loops, fluff, or unnecessary refusals.\n\n"
+    "Do NOT reward confident tone, length, or clean formatting when the substance is flawed, generic, or incomplete. "
+    "Use the full 1-10 scale:\n"
+    "- 1-2: Wrong, incoherent, off-topic, severe repetition loop, or completely ignores the request/context.\n"
+    "- 3-4: Major factual/code errors, fabricated details, heavy truncation, or misses key constraints/prior context.\n"
+    "- 5-6: Partially helpful or surface-level; noticeable omissions, weak depth, minor fabrications, or ignores formatting rules.\n"
+    "- 7: Solid, accurate, and useful, with minor gaps, slight verbosity/preamble issues, or room for clearer/deeper coverage.\n"
+    "- 8: Strong, accurate, complete, and well-aligned with the conversation; only trivial nitpicks.\n"
+    "- 9: Excellent — thorough, precise, directly follows every instruction and prior-turn detail with no real flaws.\n"
+    "- 10: Exceptional and flawless; reserve 10 only for genuinely standout replies where nothing meaningful could be improved.\n\n"
+    "First identify concrete flaws or omissions, then assign the score. "
+    "Respond ONLY with a valid JSON object of the form:\n"
+    '{"reasoning": "<2-4 concise sentences: briefly evaluate accuracy, completeness, and any real flaws, then strengths>", "score": <integer 1-10>}'
 )
 
 
