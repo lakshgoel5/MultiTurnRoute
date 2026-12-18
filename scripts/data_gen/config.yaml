@@ -5,37 +5,37 @@
 models:
   Qwen3-0.6B:
     model_id: "Qwen/Qwen3-0.6B"
-    base_url: "http://localhost:9001/v1"
+    base_url: "http://amilan006.pragya.iitd.ac.in:9001/v1"
     prices: {input: 0.11, cached: 0.022, output: 0.42}
 
   Qwen3-8B:
     model_id: "Qwen/Qwen3-8B"
-    base_url: "http://localhost:9002/v1"
+    base_url: "http://amilan040.pragya.iitd.ac.in:9002/v1"
     prices: {input: 0.18, cached: 0.036, output: 0.70}
 
   Qwen3-14B:
     model_id: "Qwen/Qwen3-14B"
-    base_url: "http://localhost:9003/v1"
+    base_url: "http://amilan040.pragya.iitd.ac.in:9003/v1"
     prices: {input: 0.35, cached: 0.070, output: 1.40}
 
   Qwen3-32B:
     model_id: "Qwen/Qwen3-32B"
-    base_url: "http://localhost:9004/v1"
+    base_url: "http://amilan026.pragya.iitd.ac.in:9004/v1"
     prices: {input: 0.16, cached: 0.032, output: 0.64}
 
   Qwen3-Next-80B-A3B-Instruct:
     model_id: "Qwen/Qwen3-Next-80B-A3B-Instruct"
-    base_url: "http://localhost:9005/v1"
+    base_url: "http://amilan026.pragya.iitd.ac.in:9005/v1"
     prices: {input: 0.15, cached: 0.030, output: 1.20}
 
 # Judge model settings
 judge:
   model_id: "Qwen/Qwen4-35B-A3B"
-  base_url: "http://localhost:9006/v1"
+  base_url: "http://amilan026.pragya.iitd.ac.in:9006/v1"
   api_key_env: "VLLM_API_KEY"
   temperature: 0.0
   max_tokens: 4096              # plenty of budget for thinking + JSON output
-  timeout: 180
+  timeout: 600
   disable_thinking: false       # keep thinking enabled for stronger judging
   max_history_chars: 1000       # Appendix B: truncate each prior message to 1,000 chars
 
@@ -44,7 +44,7 @@ generation:
   api_key_env: "VLLM_API_KEY"
   temperature: 0.0
   max_tokens: 2048
-  timeout: 180
+  timeout: 600
   disable_thinking: true        # set false if you want candidate Qwen3 models to think
 
 # Frozen text encoder for precomputed embeddings (only needed before training)
