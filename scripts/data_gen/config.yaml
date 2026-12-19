@@ -30,14 +30,14 @@ models:
 
 # Judge model settings
 judge:
-  model_id: "Qwen/Qwen4-35B-A3B"
-  base_url: "http://amilan026.pragya.iitd.ac.in:9006/v1"
-  api_key_env: "VLLM_API_KEY"
+  model_id: "deepseek-ai/DeepSeek-V3.1"
+  base_url: "https://router.huggingface.co/v1"
+  api_key_env: "HF_TOKEN"          # use HF_TOKEN so it doesn't collide with local vLLM's VLLM_API_KEY
   temperature: 0.0
-  max_tokens: 4096              # plenty of budget for thinking + JSON output
+  max_tokens: 4096
   timeout: 600
-  disable_thinking: false       # keep thinking enabled for stronger judging
-  max_history_chars: 1000       # Appendix B: truncate each prior message to 1,000 chars
+  disable_thinking: false          # sends "reasoning": {"enabled": True}
+  max_history_chars: 1000
 
 # Candidate response generation settings
 generation:
