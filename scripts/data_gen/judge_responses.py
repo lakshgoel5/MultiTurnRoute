@@ -5,6 +5,7 @@ import json
 import os
 import re
 import threading
+import time
 import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -25,32 +26,75 @@ JUDGE_SYSTEM_PROMPT = (
 )
 
 def post_judge(base_url: str, model_id: str, messages: list, api_key_env: str | None,
-               temperature: float, max_tokens: int, timeout: float, disable_thinking: bool) -> str:
+               temperature: float, max_tokens: int, timeout: float, disable_thinking: bool = True,
+               reasoning_effort: str | None = None, top_p: float | None = None,
+               response_format: dict | None = None, session_id: str | None = None,
+               retries: int = 4) -> str:
     payload = {
         "model": model_id,
         "messages": messages,
         "temperature": temperature,
         "max_tokens": max_tokens,
     }
-    if disable_thinking:
-        payload["chat_template_kwargs"] = {"enable_thinking": False}
-    else:
+    if top_p is not None and temperature > 0:
+        payload["top_p"] = top_p
+    if response_format is not None:
+        payload["response_format"] = response_format
+
+    is_cloud_openai = any(h in base_url for h in ("googleapis.com", "openai.com", "anthropic.com"))
+    is_router = "router.huggingface.co" in base_url or "openrouter.ai" in base_url
+    if reasoning_effort is not None:
+        if is_cloud_openai:
+            # OpenAI / Gemini OpenAI-compatible APIs use top-level reasoning_effort
+            payload["reasoning_effort"] = reasoning_effort
+        elif is_router:
+            if reasoning_effort in ("off", "none"):
+                payload["reasoning"] = {"enabled": False}
+            else:
+                payload["reasoning"] = {"enabled": True, "effort": reasoning_effort}
+        else:
+            # Local vLLM (e.g. Qwen4) controls reasoning_effort via chat_template_kwargs
+            payload["chat_template_kwargs"] = {"reasoning_effort": reasoning_effort}
+    elif disable_thinking:
+        if is_router:
+            payload["reasoning"] = {"enabled": False}
+        else:
+            payload["chat_template_kwargs"] = {"enable_thinking": False}
+    elif is_router:
         payload["reasoning"] = {"enabled": True}
+    else:
+        payload["chat_template_kwargs"] = {"enable_thinking": True}
 
     headers = {"Content-Type": "application/json"}
+    if session_id and not is_cloud_openai and not is_router:
+        headers["X-Session-Id"] = session_id
     key = os.environ.get(api_key_env) if api_key_env else None
     if key:
         headers["Authorization"] = f"Bearer {key}"
 
     url = base_url.rstrip("/") + "/chat/completions"
-    req = urllib.request.Request(url, data=json.dumps(payload).encode(), headers=headers, method="POST")
-    try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            data = json.loads(resp.read().decode())
-            return (data["choices"][0]["message"].get("content") or "").strip()
-    except urllib.error.HTTPError as e:
-        body = e.read().decode(errors="replace")[:400]
-        raise RuntimeError(f"{url} HTTP {e.code}: {body}") from None
+    body_bytes = json.dumps(payload).encode()
+    last_err: Exception | None = None
+    for attempt in range(1, retries + 1):
+        req = urllib.request.Request(url, data=body_bytes, headers=headers, method="POST")
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                data = json.loads(resp.read().decode())
+                return (data["choices"][0]["message"].get("content") or "").strip()
+        except urllib.error.HTTPError as e:
+            body = e.read().decode(errors="replace")[:400]
+            last_err = RuntimeError(f"{url} HTTP {e.code}: {body}")
+            if e.code in (429, 500, 502, 503, 504) and attempt < retries:
+                time.sleep(min(2 ** attempt, 16))
+                continue
+            raise last_err from None
+        except Exception as e:
+            last_err = e
+            if attempt < retries:
+                time.sleep(min(2 ** attempt, 16))
+                continue
+            raise
+    raise last_err  # pragma: no cover
 
 
 def format_history(history: list, max_chars: int) -> str:
@@ -153,6 +197,7 @@ def judge_model_responses(model_name: str, turns_by_id: dict, resp_file: Path, o
             max_tokens=judge_cfg.get("max_tokens", 512),
             timeout=judge_cfg.get("timeout", 180),
             disable_thinking=judge_cfg.get("disable_thinking", True),
+            reasoning_effort=judge_cfg.get("reasoning_effort"),
         )
         score, reasoning, repaired = parse_judge_output(raw)
         # Normalize 1-10 score to [0, 1] for MultiTurnRoute training (judge_quality)
