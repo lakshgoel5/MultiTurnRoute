@@ -20,3 +20,9 @@ uv run python -m multiturnserve.cli arena score \
 ```bash
 python scripts/analysis/comparison_models.py runs/pointwise/auto-regressive_deepseek/*
 ```
+
+5. Inspect
+```bash
+python3 scripts/analysis/build_inspector.py
+open inspector/index.html
+```
