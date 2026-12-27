@@ -26,7 +26,7 @@ from pathlib import Path
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "data_gen"))
-from judge_responses import THINK_RE, format_history, post_judge  # noqa: E402
+from scripts.data_gen.judge_static_pointwise import THINK_RE, format_history, post_judge  # noqa: E402
 
 LABELS = ["A", "B", "C", "D", "E", "F", "G", "H"]
 
